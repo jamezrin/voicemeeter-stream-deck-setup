@@ -1,0 +1,33 @@
+Strip[0].A1 = 0;
+Strip[0].B1 = 1;
+Strip[0].B2 = 1;
+Strip[0].B3 = 1;
+
+Strip[1].Label = "Voicemod FX";
+Strip[1].A1 = 0;
+Strip[1].A2 = 0;
+Strip[1].A3 = 0;
+Strip[1].A4 = 0;
+Strip[1].A5 = 0;
+Strip[1].B1 = 0;
+Strip[1].B2 = 0;
+Strip[1].B3 = 0;
+
+Strip[2].B3 = 0;
+Strip[3].B3 = 0;
+Strip[4].B3 = 0;
+
+Strip[5].A1 = 1;
+Strip[5].B1 = 0;
+Strip[5].B2 = 0;
+Strip[5].B3 = 0;
+
+Strip[6].A1 = 1;
+Strip[6].B1 = 0;
+Strip[6].B2 = 0;
+Strip[6].B3 = 0;
+
+Strip[7].A1 = 1;
+Strip[7].B1 = 0;
+Strip[7].B2 = 0;
+Strip[7].B3 = 0;

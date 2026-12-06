@@ -1,0 +1,61 @@
+# Audio routing
+
+This layout uses Voicemeeter Potato. In the mixer UI, hardware inputs start at 1. In the Remote API, `Strip[0]` is the first hardware input and `Strip[5]`, `Strip[6]`, and `Strip[7]` are the three virtual inputs.
+
+## Voicemeeter
+
+Save your current mixer settings before adapting the layout. Start with a clean Potato profile or reserve the strips and buses below for these roles.
+
+| Strip | Device | A1 | B1 | B2 | B3 |
+|---|---|---|---|---|---|
+| Hardware Input 1, `Strip[0]` | Physical microphone, WDM | Off | On | On | On |
+| Hardware Input 2, `Strip[1]` | Voicemod virtual microphone, WDM | Off | Off | Off | Off |
+| VAIO, `Strip[5]` | Windows and game playback | On | Off | Off | Off |
+| AUX, `Strip[6]` | Dedicated music playback | On | Off | Off until Game Music is enabled | Off |
+| VAIO3, `Strip[7]` | Discord playback | On | Off | Off | Off |
+
+1. Select the physical microphone on Hardware Input 1 and label Hardware Input 2 **Voicemod FX**.
+2. Select your USB headset, speakers, or AirPods as **Hardware Out A1**, using the WDM entry. Use A1 for listening and leave B3 exclusive to Hardware Input 1. The [Potato manual](https://vb-audio.com/Voicemeeter/VoicemeeterPotato_UserManual.pdf#page=89) describes A1 and driver buffers.
+3. Use the routing table or paste [Clean-Routing.txt](../voicemeeter/Clean-Routing.txt) into the **Request for Button ON** field of a spare MacroButtons push button and press it once. The text applies the clean routing above after you assign the devices.
+4. Load [MacroButtons.xml](../voicemeeter/MacroButtons.xml) through MacroButtons’ **Load Button Map** option. Save or export any map you already use before loading it. If you merge the maps manually, keep the same IDs for the programmed controls.
+5. In Potato, use **Menu → Save Settings** to save your configured mixer preset. Enable Potato and MacroButtons at startup if you want the setup available when you sign in.
+
+| MacroButtons slot | Remote API ID | Function |
+|---|---:|---|
+| 1 | 0 | Ducking bypass. State 0 enables ducking. |
+| 2 | 1 | Game Music. F10 toggles AUX to B2. Starts off. |
+| 3 | 2 | Restart Audio. F9 restarts the mixer engine. |
+| 11 and 12 | 10 and 11 | Raise and lower the game-music baseline when used with the helper. |
+
+## Windows and apps
+
+Open **Settings → System → Sound → More sound settings** to set the playback and recording roles. Right-click a device to set its default communications role separately.
+
+| Setting | Device |
+|---|---|
+| Windows default playback | Voicemeeter Input |
+| Windows default communications playback | Voicemeeter Input |
+| Windows default recording | Voicemeeter Out B2 |
+| Windows default communications recording | Voicemeeter Out B1 |
+| Discord input | Voicemeeter Out B1 |
+| Discord output | Voicemeeter VAIO3 Input |
+| Game voice input when selectable | Voicemeeter Out B2 |
+| Game playback | Voicemeeter Input |
+
+In **Windows Volume Mixer**, set a dedicated music browser or player to **Voicemeeter AUX Input**. The original setup reserved Edge for music and kept Chrome on **Voicemeeter Input**. The per-app setting applies to every tab in that browser. Start playback in the app so it appears in the mixer. Check that the AUX meter moves before turning Game Music on.
+
+## Voicemod
+
+1. In **Voicemod → Settings → General**, turn off **Set Voicemod microphone as default**. Windows keeps B2 and B1 as the system input defaults. [Voicemod default microphone guide](https://support.voicemod.net/hc/en-us/articles/5406048783506-Voicemod-s-Microphone-as-your-default-device)
+2. In **Settings → Audio**, use **Voicemeeter Out B3** as input and **Voicemeeter Input** as the local output.
+3. Select **Micrófono (Voicemod)** or its localized equivalent on Potato Hardware Input 2. B3 must stay off on this strip to prevent a loop. The **FX in Chat** key switches B1 and B2 to this strip. **Clean Mic** restores the raw microphone path. [Voicemod and Voicemeeter routing guide](https://support.voicemod.net/hc/en-us/articles/4411297693074-How-to-Configure-Voicemod-through-Voicemeeter-and-OBS)
+4. Keep Voicemod running for effects. Use **Hear Myself** with headphones when you want to monitor the effect. The physical mic mute also mutes the B3 feed, while the independent Voicemod soundboard remains available in FX mode.
+
+## Ducking and checks
+
+The helper monitors Hardware Input 1 after the gate and mute. It adjusts only `Strip[6].GainLayer[6]`, the AUX-to-B2 layer. The supplied [Ducking.ini](../src/ducking/Ducking.ini) uses a −30 dBFS trigger, −40 dBFS release threshold, 100 ms attack, 300 ms hold, 700 ms release, and 13 dB reduction. [BroadcastVolume.txt](../src/ducking/BroadcastVolume.txt) stores the baseline B2 music gain. Lower it before an initial sound check if your music source is loud. The Stream Deck level keys adjust it in 2 dB steps.
+
+1. With Game Music off, check your mic on both B1 and B2 and check that music only reaches A1.
+2. Turn Game Music on during a local test. Check that AUX also reaches B2 and that speaking lowers only the B2 music. The Deck shows **Waiting for Music**, **Ready**, or **Lowering Music** as the signal and gain change.
+3. Check Discord on B1 with game music playing. Check **FX in Chat** and **Clean Mic** with a voice preset or a short local soundboard test.
+4. If AirPods lag, compare the same sound with the USB headset while keeping the mixer in the path. Then compare direct AirPods playback in the game to separate Bluetooth delay from the mixer’s interaction with the device. A variable delay of a second or more merits investigation of the playback path. Voicemod processes microphone audio in this layout. [Windows Bluetooth audio profiles](https://learn.microsoft.com/en-us/windows-hardware/drivers/bluetooth/bluetooth-classic-audio)

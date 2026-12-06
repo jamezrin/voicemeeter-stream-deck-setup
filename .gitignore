@@ -1,0 +1,11 @@
+/dist/
+/Devices.local.psd1
+*.exe
+*.dll
+*.pdb
+*.log
+*.lnk
+*.dat
+*_LastSettings.xml
+*_TodaySettings.xml
+*_YesterdaySettings.xml
