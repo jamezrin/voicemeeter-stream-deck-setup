@@ -19,7 +19,7 @@ A Windows audio setup for separate Discord and game-chat mixes, optional music i
 | Physical microphone | B1 for Discord, B2 for game chat, and B3 as the isolated feed to Voicemod |
 | Voicemod effects and soundboard | B1 and B2 while **FX in Chat** is selected |
 
-Game Music starts off. Speaking lowers the music sent to **B2** by up to 13 dB. The local listening level on A1 stays steady. **Clean Mic** on the Voicemod page returns both chat mixes to the physical microphone and stops soundboard clips.
+Game Music starts off. With the game mic live, speaking lowers music sent to **B2** by up to 13 dB while the A1 listening level stays steady. **Game Mic** mutes the game voice feed and pauses ducking while music continues at its configured volume. **Mic** mutes the physical microphone for both chats. **Clean Mic** on the Voicemod page returns chat to the physical mic and stops soundboard clips.
 
 ## Build
 

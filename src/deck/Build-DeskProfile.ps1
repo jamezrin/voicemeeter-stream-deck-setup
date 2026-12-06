@@ -33,6 +33,7 @@ $dim='#9EAABC'
 Image 'brand' 'mixer' 'DESK' 'CONTROL' $cyan $true
 $audio = @(
     @{id='mic'; shape='mic'; label='MIC'; idle='MUTED'; active='LIVE'; color=$rose; desc='Mute or unmute the configured microphone in both B1 and B2.'},
+    @{id='game-mic'; shape='mic'; label='GAME MIC'; idle='MUTED IN GAME'; active='LIVE IN GAME'; color=$rose; desc='Mute the game microphone and pause ducking while keeping game music and Discord audio available.'},
     @{id='game-music'; shape='transmit'; label='GAME MUSIC'; idle='OFF'; active='LIVE ON B2'; color=$rose; desc='Toggle the AUX music send to game chat on B2.'},
     @{id='ducking'; shape='duck'; label='DUCKING'; idle='BYPASSED'; active='READY'; color=$cyan; desc='Toggle ducking and show the live game music and ducking status.'},
     @{id='headset'; shape='headset'; label='HEADSET'; idle='USB / WIRED'; active='SELECTED'; color=$cyan; desc='Set Voicemeeter A1 to the configured headset.'},
@@ -54,10 +55,10 @@ $audio = @(
 $pluginActions = @()
 foreach ($item in $audio) {
     $idleColor=if($item.id -eq 'game-music'){$cyan}elseif($item.id -eq 'ducking'){$gold}else{$item.color}
-    $idleShape=if($item.id -eq 'mic'){'mic-off'}else{$item.shape}
+    $idleShape=if($item.id -in 'mic','game-mic'){'mic-off'}else{$item.shape}
     Image $item.id $idleShape $item.label $item.idle $idleColor
     if($item.active){
-        $activeColor=if($item.id -eq 'mic'){$cyan}else{$item.color}
+        $activeColor=if($item.id -in 'mic','game-mic'){$cyan}else{$item.color}
         Image ($item.id+'-on') $item.shape $item.label $item.active $activeColor $true
         Image ($item.id+'-offline') $item.shape $item.label 'UNAVAILABLE' $dim
     }
@@ -76,6 +77,8 @@ foreach ($item in $audio) {
 Image 'ducking-music-off' 'duck' 'DUCKING' 'GAME MUSIC OFF' $dim
 Image 'ducking-wait' 'duck' 'DUCKING' 'WAITING FOR MUSIC' $gold
 Image 'ducking-active' 'duck' 'DUCKING' 'LOWERING MUSIC' $rose $true
+Image 'ducking-game-mic-off' 'duck' 'DUCKING' 'GAME MIC MUTED' $dim
+Image 'game-mic-all-muted' 'mic-off' 'GAME MIC' 'ALL MICS MUTED' $rose
 Image 'clean-chat' 'mic' 'CLEAN MIC' 'STOP ALL SOUNDS' $cyan $true
 Write-Json "$plugin\manifest.json" @{
     '$schema'='https://schemas.elgato.com/streamdeck/plugins/manifest.json'
@@ -86,7 +89,7 @@ Write-Json "$plugin\manifest.json" @{
     Category='Desk Control'
     CategoryIcon='icons/brand'
     Icon='icons/brand'
-    Version='1.3.0.0'
+    Version='1.4.0.0'
     SDKVersion=2
     CodePath='DeskAudio.exe'
     CodePathWin='DeskAudio.exe'
@@ -103,8 +106,10 @@ $artwork=@(
     @('voicemod-page','right','VOICEMOD',$violet), @('outputs-back','left','OUTPUTS',$white)
 )
 foreach($a in $artwork) { Image $a[0] $a[1] $a[2] '' $a[3] }
-Image 'discord-mute' 'mic-off' 'DISCORD MUTE' 'TOGGLE' $violet
-Image 'discord-deafen' 'deafen' 'DISCORD DEAFEN' 'TOGGLE' $violet
+Image 'discord-mic-live' 'mic' 'DISCORD MIC' 'LIVE' $violet $true
+Image 'discord-mic-muted' 'mic-off' 'DISCORD MIC' 'MUTED' $rose
+Image 'discord-listening' 'headset' 'DISCORD AUDIO' 'LISTENING' $violet $true
+Image 'discord-deafened' 'deafen' 'DISCORD AUDIO' 'DEAFENED' $rose
 function Id { [guid]::NewGuid().ToString() }
 $archive=Join-Path $OutputDirectory 'Desk Control.streamDeckProfile'
 $staging=Join-Path ([IO.Path]::GetTempPath()) ('DeskControlProfile-'+(Id))
@@ -179,27 +184,36 @@ function Clean-Chat($page) {
 
 $homeKeys=@{
     '0,0'=(Local-Audio 'mic' 'Microphone' $pathHome)
-    '1,0'=(Local-Audio 'game-music' 'Game Music' $pathHome)
-    '2,0'=(Local-Audio 'ducking' 'Ducking' $pathHome)
-    '3,0'=(Local-Audio 'music-down' 'Lower game music' $pathHome)
-    '4,0'=(Local-Audio 'music-up' 'Raise game music' $pathHome)
-    '0,1'=(Local-Audio 'headset' 'Headset' $pathHome)
-    '1,1'=(Local-Audio 'speakers' 'Speakers' $pathHome)
+    '1,0'=(Local-Audio 'game-mic' 'Game Mic' $pathHome)
+    '4,0'=(Local-Audio 'headset' 'Headset' $pathHome)
+    '0,1'=(Local-Audio 'game-music' 'Game Music' $pathHome)
+    '1,1'=(Local-Audio 'ducking' 'Ducking' $pathHome)
+    '2,1'=(Local-Audio 'music-down' 'Lower game music' $pathHome)
+    '3,1'=(Local-Audio 'music-up' 'Raise game music' $pathHome)
+    '4,1'=(Local-Audio 'speakers' 'Speakers' $pathHome)
+    '0,2'=(Page-Nav 'outputs-page' 'next' $pathHome)
     '1,2'=(Media 'previous' 0 $pathHome)
     '2,2'=(Media 'play' 1 $pathHome)
     '3,2'=(Media 'next' 2 $pathHome)
-    '0,2'=(Local-Audio 'restart' 'Hold to restart audio' $pathHome)
-    '2,1'=(Local-Audio 'airpods' 'AirPods' $pathHome)
-    '4,2'=(Page-Nav 'outputs-page' 'next' $pathHome)
+    '4,2'=(Local-Audio 'airpods' 'AirPods' $pathHome)
 }
-$nativeDiscord = '{"4,1":{"Settings":{"isInMultiAction":false},"LinkedTitle":true,"State":0,"Name":"Deafen","Plugin":{"Name":"Discord","UUID":"com.elgato.discord","Version":"2.4.1.130"},"UUID":"com.elgato.discord.deafen","States":[{},{}],"Resources":null},"3,1":{"Settings":{"isInMultiAction":false},"LinkedTitle":true,"State":0,"Name":"Mute","Plugin":{"Name":"Discord","UUID":"com.elgato.discord","Version":"2.4.1.130"},"UUID":"com.elgato.discord.mute","States":[{},{}],"Resources":null}}' | ConvertFrom-Json -AsHashtable
+$nativeDiscord = '{"3,0":{"Settings":{"isInMultiAction":false},"LinkedTitle":true,"State":0,"Name":"Deafen","Plugin":{"Name":"Discord","UUID":"com.elgato.discord","Version":"2.4.1.130"},"UUID":"com.elgato.discord.deafen","States":[{},{}],"Resources":null},"2,0":{"Settings":{"isInMultiAction":false},"LinkedTitle":true,"State":0,"Name":"Mute","Plugin":{"Name":"Discord","UUID":"com.elgato.discord","Version":"2.4.1.130"},"UUID":"com.elgato.discord.mute","States":[{},{}],"Resources":null}}' | ConvertFrom-Json -AsHashtable
+$discordArt=@{
+    'com.elgato.discord.mute'=@('discord-mic-live','discord-mic-muted')
+    'com.elgato.discord.deafen'=@('discord-listening','discord-deafened')
+}
 foreach ($slot in $nativeDiscord.Keys) {
-    $nativeDiscord[$slot].ActionID = Id
-    $homeKeys[$slot] = $nativeDiscord[$slot]
+    $action=$nativeDiscord[$slot]
+    $action.ActionID=Id
+    $action.States=@(foreach($image in $discordArt[$action.UUID]) {
+        Copy-Item -LiteralPath "$icons\$image.png" -Destination "$pathHome\Images\$image.png"
+        @{Image="Images/$image.png";ShowTitle=$false}
+    })
+    $homeKeys[$slot]=$action
 }
 $outputKeys=@{
     '2,0'=(Local-Audio 'airpods' 'AirPods' $pathDesk)
-    '0,0'=(Local-Audio 'headset' 'Headset' $pathDesk)
+    '0,0'=(Local-Audio 'restart' 'Hold to restart audio' $pathDesk)
     '1,0'=(Local-Audio 'speakers' 'Speakers' $pathDesk)
     '3,0'=(Local-Audio 'monitor-aorus' 'AORUS monitor' $pathDesk)
     '4,0'=(Local-Audio 'monitor-u27' 'U27G4R monitor' $pathDesk)

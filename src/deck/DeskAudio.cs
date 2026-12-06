@@ -144,6 +144,9 @@ internal static class DeskAudio
                 bool active;
                 if (key.Action == "ducking")
                     image = duckingImage;
+                else if (key.Action == "game-mic" && status.TryGetValue(key.Action, out active) && active &&
+                    status.TryGetValue("mic", out active) && !active)
+                    image = "game-mic-all-muted";
                 else if (status.TryGetValue(key.Action, out active))
                     image = key.Action + (active ? "-on" : "");
                 else if (key.Action != "restart" && key.Action != "music-up" && key.Action != "music-down" && key.Action != "output-prev" && key.Action != "output-next")
@@ -219,8 +222,7 @@ internal sealed class Mixer : IDisposable
     private const float MusicSignalFloor = 0.00056f; // About -65 dBFS.
     private const string VoicemodDevice = "Strip[1].Device.Name";
     private const string VoicemodMic = DeviceNames.VoicemodMicrophone;
-    private const string CleanVoice = "Strip[1].B1=0;Strip[1].B2=0;Strip[0].B1=1;Strip[0].B2=1;";
-    private const string ProcessedVoice = "Strip[0].B1=0;Strip[0].B2=0;Strip[1].B1=1;Strip[1].B2=1;";
+    private const string RawGameSend = "Strip[0].B2", FxGameSend = "Strip[1].B2";
     private const int Potato = 3, Wdm = 3, DuckButton = 0, MusicButton = 1, DisplayOnly = 2;
     private static readonly string Helper = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -257,13 +259,17 @@ internal sealed class Mixer : IDisposable
         var states = new Dictionary<string, bool>();
         float value;
         if (Same(Device(MicDevice), Mic) && VBVMR_GetParameterFloat(Muted, out value) == 0)
+        {
             states["mic"] = value == 0;
+            bool gameMicLive;
+            if (TryGameVoice(out gameMicLive)) states["game-mic"] = gameMicLive;
+        }
         if (VBVMR_GetParameterFloat(Music, out value) == 0)
             states["game-music"] = value > 0;
         if (IsRunning("GamingDucking") && IsRunning("VoicemeeterMacroButtons") && Button(DuckButton, out value))
             states["ducking"] = value == 0;
         if (VoicemodReady())
-            states["voicemod-route"] = SendEnabled("Strip[1].B1") && SendEnabled("Strip[1].B2");
+            states["voicemod-route"] = ProcessedVoiceActive();
         string device = Device(Output);
         if (!String.IsNullOrEmpty(device))
         {
@@ -289,6 +295,9 @@ internal sealed class Mixer : IDisposable
             lastMusicSignal = -1;
             return DuckingImageFor(false, false, false, false);
         }
+        bool gameMicLive;
+        if (!TryGameVoice(out gameMicLive)) return "ducking-offline";
+        if (!gameMicLive) return "ducking-game-mic-off";
         if (!IsRunning("GamingDucking") || !IsRunning("VoicemeeterMacroButtons") || !Button(DuckButton, out bypass))
             return "ducking-offline";
         if (bypass != 0) return DuckingImageFor(true, false, false, false);
@@ -334,6 +343,10 @@ internal sealed class Mixer : IDisposable
             case "mic":
                 return Same(Device(MicDevice), Mic) && VBVMR_GetParameterFloat(Muted, out value) == 0
                     && VBVMR_SetParameterFloat(Muted, value > 0 ? 0 : 1) == 0;
+            case "game-mic":
+                bool gameMicLive;
+                return Same(Device(MicDevice), Mic) && TryGameVoice(out gameMicLive)
+                    && VBVMR_SetParameters(GameVoiceSends(ProcessedVoiceActive(), !gameMicLive)) == 0;
             case "game-music":
                 if (VBVMR_GetParameterFloat(Music, out value) != 0) return false;
                 float next = value > 0 ? 0 : 1;
@@ -345,11 +358,11 @@ internal sealed class Mixer : IDisposable
                     && VBVMR_MacroButton_SetStatus(DuckButton, value > 0 ? 0 : 1, 0) == 0;
             case "voicemod-route":
                 if (!Same(Device(MicDevice), Mic)) return false;
-                if (ProcessedVoiceActive()) return VBVMR_SetParameters(CleanVoice) == 0;
-                return VoicemodReady() && VBVMR_SetParameters(ProcessedVoice) == 0;
+                if (ProcessedVoiceActive()) return ChangeVoiceRoute(false);
+                return VoicemodReady() && ChangeVoiceRoute(true);
             case "voicemod-clean":
                 return Same(Device(MicDevice), Mic) && VoicemodStripConfigured()
-                    && VBVMR_SetParameters(CleanVoice) == 0;
+                    && ChangeVoiceRoute(false);
             case "headset": return ChooseOutput(Phone);
             case "speakers": return ChooseOutput(Speakers);
             case "music-down": return ChangeVolume("--volume-down");
@@ -376,7 +389,32 @@ internal sealed class Mixer : IDisposable
     internal void RestoreCleanVoiceIfUnavailable()
     {
         if (Same(Device(MicDevice), Mic) && ProcessedVoiceActive() && !VoicemodReady())
-            VBVMR_SetParameters(CleanVoice);
+            ChangeVoiceRoute(false);
+    }
+
+    private static bool TryGameVoice(out bool enabled)
+    {
+        enabled = false;
+        float raw, fx;
+        if (VBVMR_GetParameterFloat(RawGameSend, out raw) != 0 ||
+            VBVMR_GetParameterFloat(FxGameSend, out fx) != 0) return false;
+        enabled = raw > 0 || fx > 0;
+        return true;
+    }
+
+    private static string GameVoiceSends(bool processed, bool enabled)
+    {
+        if (!enabled) return RawGameSend + "=0;" + FxGameSend + "=0;";
+        return processed ? RawGameSend + "=0;" + FxGameSend + "=1;"
+            : FxGameSend + "=0;" + RawGameSend + "=1;";
+    }
+
+    private static bool ChangeVoiceRoute(bool processed)
+    {
+        bool gameMicLive;
+        if (!TryGameVoice(out gameMicLive)) return false;
+        string discord = processed ? "Strip[0].B1=0;Strip[1].B1=1;" : "Strip[1].B1=0;Strip[0].B1=1;";
+        return VBVMR_SetParameters(GameVoiceSends(processed, gameMicLive) + discord) == 0;
     }
 
     private static bool ProcessedVoiceActive()

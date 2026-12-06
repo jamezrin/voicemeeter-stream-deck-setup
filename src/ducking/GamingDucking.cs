@@ -193,7 +193,8 @@ internal sealed class DuckingBridge : ApplicationContext
             bool broadcasting = Read(Broadcast) > 0;
             bool enabled = ReadControls(now);
             bool active = broadcasting && enabled;
-            bool muted = active && Read("Strip[0].Mute") > 0;
+            bool muted = active && (Read("Strip[0].Mute") > 0 ||
+                (Read("Strip[0].B2") == 0 && Read("Strip[1].B2") == 0));
             double level = active && !muted ? MeterDb() : -120;
             double value = envelope.Step(now, normal, broadcasting, enabled, muted, level);
             WriteLayerWhenChanged(value);
