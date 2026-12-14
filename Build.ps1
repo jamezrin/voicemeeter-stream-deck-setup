@@ -39,6 +39,7 @@ $dist = New-Item -ItemType Directory -Path $OutputDirectory -Force
 $duckTarget = New-Item -ItemType Directory -Path (Join-Path $dist.FullName 'Voicemeeter Gaming Ducking') -Force
 $deckSource = Join-Path $PSScriptRoot 'src/deck'
 $duckSource = Join-Path $PSScriptRoot 'src/ducking'
+$pushToTalkSource = Join-Path $PSScriptRoot 'src/GamePushToTalk.cs'
 $deckTarget = Join-Path $dist.FullName 'io.github.jamezrin.voicemeeterdesk.sdPlugin'
 $generated = Join-Path $dist.FullName 'DeviceNames.cs'
 [IO.File]::WriteAllLines($generated, @('internal static class DeviceNames', '{') + $deviceConstants + @('}'),
@@ -48,12 +49,12 @@ $generated = Join-Path $dist.FullName 'DeviceNames.cs'
 
 $deckExe = Join-Path $deckTarget 'DeskAudio.exe'
 $deckFiles = @('DeskAudio.cs', 'OutputChoices.cs', 'DeskArt.cs') | ForEach-Object { Join-Path $deckSource $_ }
-& $compiler /nologo /target:exe /platform:x64 /codepage:65001 /warnaserror+ /r:System.Web.Extensions.dll /r:System.Drawing.dll "/out:$deckExe" $deckFiles $generated
+& $compiler /nologo /target:exe /platform:x64 /codepage:65001 /warnaserror+ /r:System.Web.Extensions.dll /r:System.Drawing.dll "/out:$deckExe" $deckFiles $generated $pushToTalkSource
 if ($LASTEXITCODE -ne 0) { throw 'Stream Deck plugin compilation failed.' }
 
 $duckExe = Join-Path $duckTarget.FullName 'GamingDucking.exe'
 $duckFiles = @('GamingDucking.cs', 'DuckEnvelope.cs') | ForEach-Object { Join-Path $duckSource $_ }
-& $compiler /nologo /target:winexe /platform:x64 /codepage:65001 /warnaserror+ /r:System.Windows.Forms.dll "/out:$duckExe" $duckFiles $generated
+& $compiler /nologo /target:winexe /platform:x64 /codepage:65001 /warnaserror+ /r:System.Windows.Forms.dll "/out:$duckExe" $duckFiles $generated $pushToTalkSource
 if ($LASTEXITCODE -ne 0) { throw 'Ducking helper compilation failed.' }
 
 foreach ($config in 'Ducking.ini', 'BroadcastVolume.txt') {

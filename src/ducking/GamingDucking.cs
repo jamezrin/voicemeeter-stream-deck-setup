@@ -14,6 +14,7 @@ internal static class Program
     internal static readonly string Folder = AppDomain.CurrentDomain.BaseDirectory;
     internal static readonly string VolumePath = Path.Combine(Folder, "BroadcastVolume.txt");
     private const string Instance = @"Local\VoicemeeterGamingDucking-";
+    private const double MinMusicLevel = -60, MaxMusicLevel = 12;
     internal static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
 
     [STAThread]
@@ -57,7 +58,7 @@ internal static class Program
             catch (AbandonedMutexException) { }
             try
             {
-                var volume = Math.Max(-60, Math.Min(0, ReadVolume() + delta));
+                var volume = Math.Max(MinMusicLevel, Math.Min(MaxMusicLevel, ReadVolume() + delta));
                 var temp = VolumePath + ".tmp";
                 File.WriteAllText(temp, volume.ToString("0.#", Culture) + Environment.NewLine);
                 File.Replace(temp, VolumePath, null);
@@ -71,8 +72,8 @@ internal static class Program
     {
         double value;
         if (!Double.TryParse(File.ReadAllText(VolumePath).Trim(), NumberStyles.Float, Culture, out value)
-            || Double.IsNaN(value) || value < -60 || value > 0)
-            throw new FormatException("BroadcastVolume.txt must contain one dB value from -60 to 0.");
+            || Double.IsNaN(value) || value < MinMusicLevel || value > MaxMusicLevel)
+            throw new FormatException("BroadcastVolume.txt must contain one dB value from -60 to +12.");
         return value;
     }
 
@@ -144,7 +145,11 @@ internal sealed class DuckingBridge : ApplicationContext
     private double normal = -12;
     private long nextVolumeRead, nextDeviceRead;
     private readonly int sessionId;
+    private readonly string pushToTalkTarget = GamePushToTalk.ReadTarget();
     private int mixerPid;
+    private int pushToTalkPid;
+    private long nextGameRead;
+    private bool managesGameMic;
     private bool connected, rightSetup, volumeError;
     private float? previousUp, previousDown;
     private string lastError;
@@ -190,6 +195,7 @@ internal sealed class DuckingBridge : ApplicationContext
                 return;
             }
 
+            UpdatePushToTalk(now);
             bool broadcasting = Read(Broadcast) > 0;
             bool enabled = ReadControls(now);
             bool active = broadcasting && enabled;
@@ -199,15 +205,41 @@ internal sealed class DuckingBridge : ApplicationContext
             double value = envelope.Step(now, normal, broadcasting, enabled, muted, level);
             WriteLayerWhenChanged(value);
             lastError = null;
-            timer.Interval = active ? 20 : 100;
+            timer.Interval = active || managesGameMic ? 20 : 100;
         }
         catch (InvalidOperationException ex)
         {
             if (lastError != ex.Message) Program.Log(ex.Message);
             lastError = ex.Message;
+            if (managesGameMic)
+                Native.VBVMR_SetParameters(GamePushToTalk.VoiceSends(false, false));
             Disconnect();
             timer.Interval = 650;
         }
+    }
+
+    private void UpdatePushToTalk(long now)
+    {
+        if (pushToTalkTarget.Length == 0) return;
+        bool global = pushToTalkTarget == GamePushToTalk.GlobalTarget;
+        if (!global && now >= nextGameRead)
+        {
+            pushToTalkPid = GamePushToTalk.FindTarget(pushToTalkTarget, sessionId);
+            nextGameRead = now + 250;
+        }
+        bool targetActive = global || pushToTalkPid != 0;
+        if (!targetActive && !managesGameMic) return;
+
+        var mode = targetActive ? GamePushToTalk.ReadMode() : GameMicMode.Disabled;
+        bool held = mode == GameMicMode.PushToTalk
+            && (global || GamePushToTalk.GameHasInputFocus(pushToTalkPid)) && GamePushToTalk.KeyHeld();
+        bool enabled = GamePushToTalk.ShouldOpen(mode, held, Read("Strip[0].Mute") == 0);
+        bool effects = enabled && Read("Strip[1].B1") > 0;
+        bool rawOpen = Read(GamePushToTalk.RawSend) > 0;
+        bool effectsOpen = Read(GamePushToTalk.EffectSend) > 0;
+        if (rawOpen != (enabled && !effects) || effectsOpen != (enabled && effects))
+            Require(Native.VBVMR_SetParameters(GamePushToTalk.VoiceSends(effects, enabled)), "update game mic mode");
+        managesGameMic = targetActive;
     }
 
     private bool ReadControls(long now)
@@ -333,6 +365,8 @@ internal sealed class DuckingBridge : ApplicationContext
     {
         if (connected && rightSetup)
         {
+            if (managesGameMic)
+                Native.VBVMR_SetParameters(GamePushToTalk.VoiceSends(false, false));
             Native.VBVMR_SetParameterFloat(Layer, (float)normal);
             Program.Log("Restored normal AUX-to-B2 gain on shutdown.");
         }
@@ -395,6 +429,7 @@ internal static class Native
     [DllImport(Dll)] internal static extern int VBVMR_IsParametersDirty();
     [DllImport(Dll, CharSet = CharSet.Ansi)] internal static extern int VBVMR_GetParameterFloat(string name, out float value);
     [DllImport(Dll, CharSet = CharSet.Ansi)] internal static extern int VBVMR_SetParameterFloat(string name, float value);
+    [DllImport(Dll, CharSet = CharSet.Ansi)] internal static extern int VBVMR_SetParameters(string script);
     [DllImport(Dll, CharSet = CharSet.Unicode, ExactSpelling = true)]
     internal static extern int VBVMR_GetParameterStringW([MarshalAs(UnmanagedType.LPStr)] string name, StringBuilder value);
     [DllImport(Dll)] internal static extern int VBVMR_GetLevel(int mode, int channel, out float value);

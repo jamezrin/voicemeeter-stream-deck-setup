@@ -108,7 +108,7 @@ internal static class DeskAudio
                         key.PressedAt = -1;
                         if (action == "restart" && held < 750) break;
                         bool ok = vm.Perform(action);
-                        if (!ok || action == "restart" || action == "music-down" || action == "music-up")
+                        if (!ok || action == "restart" || IsMusicLevelKey(action))
                             Send(socket, new { @event = ok ? "showOk" : "showAlert", context = context });
                         nextRefresh = 0;
                         break;
@@ -125,6 +125,10 @@ internal static class DeskAudio
             string choice = ready && chooser ? vm.BrowseOutput(0) : null;
             string duckingImage = keys.Values.Any(key => key.Action == "ducking")
                 ? (ready ? vm.DuckingImage(timer.ElapsedMilliseconds) : "ducking-offline") : null;
+            double? musicLevel = ready && keys.Values.Any(key => IsMusicLevelKey(key.Action) && !IsMonitorMusicKey(key.Action))
+                ? vm.MusicLevel() : null;
+            double? monitorLevel = ready && keys.Values.Any(key => IsMonitorMusicKey(key.Action))
+                ? vm.MonitorMusicLevel() : null;
             foreach (var pair in keys)
             {
                 var key = pair.Value;
@@ -140,6 +144,47 @@ internal static class DeskAudio
                     }
                     continue;
                 }
+                if (IsMusicLevelKey(key.Action))
+                {
+                    bool monitor = IsMonitorMusicKey(key.Action);
+                    bool raise = key.Action.EndsWith("-up", StringComparison.Ordinal);
+                    string level = MusicLevelLabel(monitor ? monitorLevel : musicLevel, raise);
+                    if (key.Image != level)
+                    {
+                        key.Image = level;
+                        using (var buffer = new MemoryStream())
+                        {
+                            DeskArt.Render(buffer, raise ? "note-plus" : "note-minus",
+                                monitor ? "MY MUSIC" : "GAME LEVEL", level, monitor ? "#CBB6FF" : "#75E8DF", false);
+                            string picture = "data:image/png;base64," + Convert.ToBase64String(buffer.ToArray());
+                            Send(socket, new { @event = "setImage", context = pair.Key, payload = new { image = picture } });
+                        }
+                    }
+                    continue;
+                }
+                bool pttReady;
+                if (key.Action == "game-mic" && status.TryGetValue("game-ptt-ready", out pttReady))
+                {
+                    bool ptt = status["game-mic-push-to-talk"];
+                    bool alwaysOpen = status["game-mic-always-open"];
+                    bool available = pttReady && status["mic"] && (ptt || alwaysOpen);
+                    bool live = available && status.ContainsKey("game-mic") && status["game-mic"];
+                    string label = !pttReady ? "UNAVAILABLE"
+                        : alwaysOpen ? "ALWAYS OPEN" : ptt ? (live ? "TALKING" : "HOLD V") : "DISABLED";
+                    string signature = label + "|" + available + "|" + live;
+                    if (key.Image != signature)
+                    {
+                        key.Image = signature;
+                        using (var buffer = new MemoryStream())
+                        {
+                            DeskArt.Render(buffer, available ? "mic" : "mic-off",
+                                "GAME MIC", label, available ? "#75E8DF" : "#FA8490", live);
+                            string picture = "data:image/png;base64," + Convert.ToBase64String(buffer.ToArray());
+                            Send(socket, new { @event = "setImage", context = pair.Key, payload = new { image = picture } });
+                        }
+                    }
+                    continue;
+                }
                 string image = key.Action;
                 bool active;
                 if (key.Action == "ducking")
@@ -149,13 +194,32 @@ internal static class DeskAudio
                     image = "game-mic-all-muted";
                 else if (status.TryGetValue(key.Action, out active))
                     image = key.Action + (active ? "-on" : "");
-                else if (key.Action != "restart" && key.Action != "music-up" && key.Action != "music-down" && key.Action != "output-prev" && key.Action != "output-next")
+                else if (key.Action != "restart" && key.Action != "output-prev" && key.Action != "output-next")
                     image = key.Action + "-offline";
                 if (key.Image == image) continue;
                 key.Image = image;
                 Send(socket, new { @event = "setImage", context = pair.Key, payload = new { image = LoadImage(image) } });
             }
         }
+    }
+
+    private static bool IsMusicLevelKey(string action)
+    {
+        return action == "music-down" || action == "music-up" || IsMonitorMusicKey(action);
+    }
+
+    private static bool IsMonitorMusicKey(string action)
+    {
+        return action == "monitor-music-down" || action == "monitor-music-up";
+    }
+
+    private static string MusicLevelLabel(double? level, bool raise)
+    {
+        if (!level.HasValue) return "UNAVAILABLE";
+        string value = level.Value.ToString("+0.#;-0.#;0", CultureInfo.InvariantCulture).Replace("-", "\u2212") + " dB";
+        if (raise && level.Value == Mixer.MaxMusicLevel) return value + " MAX";
+        if (!raise && level.Value == Mixer.MinMusicLevel) return value + " MIN";
+        return value;
     }
 
     private static string Field(Dictionary<string, object> value, string key)
@@ -218,11 +282,13 @@ internal sealed class Mixer : IDisposable
     private const string Output = "Bus[0].Device.Name", MicDevice = "Strip[0].Device.Name";
     private const string Music = "Strip[6].B2", Muted = "Strip[0].Mute";
     private const string MusicGainLayer = "Strip[6].GainLayer[6]";
+    private const string MonitorMusicGain = "Strip[6].GainLayer[0]";
+    internal const double MinMusicLevel = -60, MaxMusicLevel = 12;
     private const int PostMute = 2, AuxLeft = 18, AuxRight = 19;
     private const float MusicSignalFloor = 0.00056f; // About -65 dBFS.
     private const string VoicemodDevice = "Strip[1].Device.Name";
     private const string VoicemodMic = DeviceNames.VoicemodMicrophone;
-    private const string RawGameSend = "Strip[0].B2", FxGameSend = "Strip[1].B2";
+    private const string RawGameSend = GamePushToTalk.RawSend, FxGameSend = GamePushToTalk.EffectSend;
     private const int Potato = 3, Wdm = 3, DuckButton = 0, MusicButton = 1, DisplayOnly = 2;
     private static readonly string Helper = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -233,6 +299,7 @@ internal sealed class Mixer : IDisposable
     private List<string> availableOutputs = new List<string>();
     private string browsedOutput;
     private long lastMusicSignal = -1;
+    private readonly string pushToTalkTarget = GamePushToTalk.ReadTarget();
 
     internal bool Refresh()
     {
@@ -263,6 +330,16 @@ internal sealed class Mixer : IDisposable
             states["mic"] = value == 0;
             bool gameMicLive;
             if (TryGameVoice(out gameMicLive)) states["game-mic"] = gameMicLive;
+            if (PushToTalkActive())
+            {
+                bool helperReady = IsRunning("GamingDucking");
+                states["game-ptt-ready"] = helperReady;
+                var mode = GamePushToTalk.ReadMode();
+                states["game-mic-push-to-talk"] = mode == GameMicMode.PushToTalk;
+                states["game-mic-always-open"] = mode == GameMicMode.AlwaysOpen;
+                if (!helperReady && gameMicLive)
+                    VBVMR_SetParameters(GamePushToTalk.VoiceSends(false, false));
+            }
         }
         if (VBVMR_GetParameterFloat(Music, out value) == 0)
             states["game-music"] = value > 0;
@@ -328,10 +405,24 @@ internal sealed class Mixer : IDisposable
         try
         {
             return Double.TryParse(File.ReadAllText(MusicVolumeFile).Trim(), NumberStyles.Float,
-                CultureInfo.InvariantCulture, out gain) && gain >= -60 && gain <= 0;
+                CultureInfo.InvariantCulture, out gain) && gain >= MinMusicLevel && gain <= MaxMusicLevel;
         }
         catch (IOException) { return false; }
         catch (UnauthorizedAccessException) { return false; }
+    }
+
+    internal double? MusicLevel()
+    {
+        double value;
+        if (IsRunning("GamingDucking") && ReadMusicVolume(out value)) return value;
+        return null;
+    }
+
+    internal double? MonitorMusicLevel()
+    {
+        float value;
+        if (VBVMR_GetParameterFloat(MonitorMusicGain, out value) == 0) return value;
+        return null;
     }
 
     internal bool Perform(string action)
@@ -344,9 +435,18 @@ internal sealed class Mixer : IDisposable
                 return Same(Device(MicDevice), Mic) && VBVMR_GetParameterFloat(Muted, out value) == 0
                     && VBVMR_SetParameterFloat(Muted, value > 0 ? 0 : 1) == 0;
             case "game-mic":
+                if (!Same(Device(MicDevice), Mic)) return false;
+                if (PushToTalkActive())
+                {
+                    if (!IsRunning("GamingDucking")) return false;
+                    try { GamePushToTalk.SetMode(GamePushToTalk.NextMode(GamePushToTalk.ReadMode())); }
+                    catch (IOException) { return false; }
+                    catch (UnauthorizedAccessException) { return false; }
+                    return true;
+                }
                 bool gameMicLive;
-                return Same(Device(MicDevice), Mic) && TryGameVoice(out gameMicLive)
-                    && VBVMR_SetParameters(GameVoiceSends(ProcessedVoiceActive(), !gameMicLive)) == 0;
+                return TryGameVoice(out gameMicLive)
+                    && VBVMR_SetParameters(GamePushToTalk.VoiceSends(ProcessedVoiceActive(), !gameMicLive)) == 0;
             case "game-music":
                 if (VBVMR_GetParameterFloat(Music, out value) != 0) return false;
                 float next = value > 0 ? 0 : 1;
@@ -367,6 +467,8 @@ internal sealed class Mixer : IDisposable
             case "speakers": return ChooseOutput(Speakers);
             case "music-down": return ChangeVolume("--volume-down");
             case "music-up": return ChangeVolume("--volume-up");
+            case "monitor-music-down": return VBVMR_SetParameters(MonitorMusicGain + " -= 2;") == 0;
+            case "monitor-music-up": return VBVMR_SetParameters(MonitorMusicGain + " += 2;") == 0;
             case "restart": return VBVMR_SetParameterFloat("Command.Restart", 1) == 0;
             case "output-prev": return BrowseOutput(-1) != null;
             case "output-next": return BrowseOutput(1) != null;
@@ -402,19 +504,19 @@ internal sealed class Mixer : IDisposable
         return true;
     }
 
-    private static string GameVoiceSends(bool processed, bool enabled)
+    private bool PushToTalkActive()
     {
-        if (!enabled) return RawGameSend + "=0;" + FxGameSend + "=0;";
-        return processed ? RawGameSend + "=0;" + FxGameSend + "=1;"
-            : FxGameSend + "=0;" + RawGameSend + "=1;";
+        return pushToTalkTarget == GamePushToTalk.GlobalTarget
+            || (pushToTalkTarget.Length > 0 && IsRunning(pushToTalkTarget));
     }
 
-    private static bool ChangeVoiceRoute(bool processed)
+    private bool ChangeVoiceRoute(bool processed)
     {
         bool gameMicLive;
         if (!TryGameVoice(out gameMicLive)) return false;
         string discord = processed ? "Strip[0].B1=0;Strip[1].B1=1;" : "Strip[1].B1=0;Strip[0].B1=1;";
-        return VBVMR_SetParameters(GameVoiceSends(processed, gameMicLive) + discord) == 0;
+        string game = PushToTalkActive() ? "" : GamePushToTalk.VoiceSends(processed, gameMicLive);
+        return VBVMR_SetParameters(game + discord) == 0;
     }
 
     private static bool ProcessedVoiceActive()

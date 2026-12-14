@@ -55,7 +55,9 @@ In **Windows Volume Mixer**, set a dedicated music browser or player to **Voicem
 
 The helper monitors Hardware Input 1 after the gate and mute. It adjusts only `Strip[6].GainLayer[6]`, the AUX-to-B2 layer. The supplied [Ducking.ini](../src/ducking/Ducking.ini) uses a −30 dBFS trigger, −40 dBFS release threshold, 100 ms attack, 300 ms hold, 700 ms release, and 13 dB reduction. [BroadcastVolume.txt](../src/ducking/BroadcastVolume.txt) stores the baseline B2 music gain. Lower it before an initial sound check if your music source is loud. The Stream Deck level keys adjust it in 2 dB steps.
 
-**Game Mic** controls the B2 sends on the two voice strips. Muting it turns off both sends, keeps the Discord B1 route available, and allows any active ducking to release back to the baseline. The separate AUX-to-B2 send stays on when **Game Music** is enabled. In **FX in Chat**, Voicemod clips also stay out of the game while Game Mic is muted because the clips and processed mic share the same strip. Discord can still receive them through B1.
+**My Music −/+** adjusts `Strip[6].GainLayer[0]`, the AUX-to-A1 listening level. **Game Level −/+** sets the baseline for `Strip[6].GainLayer[6]`, the AUX-to-B2 broadcast level. Game playback reaches A1 from the VAIO strip.
+
+**Game Mic** controls the B2 sends on the two voice strips. Muting it turns off both sends, keeps the Discord B1 route available, and allows any active ducking to release back to the baseline. The separate AUX-to-B2 send stays on when **Game Music** is enabled. In **FX in Chat**, Voicemod clips also stay out of the game while Game Mic is muted because the clips and processed mic share the same strip. Discord can still receive them through B1. See the [optional push-to-talk setup](stream-deck.md#optional-game-push-to-talk) for the three microphone modes.
 
 **Mic** mutes the physical microphone strip, including its B3 feed to Voicemod. Ducking also releases while this mute is active. The independent Voicemod soundboard remains available on any chat bus receiving the Voicemod strip. **FX in Chat** and **Clean Mic** preserve whether either voice strip is allowed to send to B2.
 

@@ -40,6 +40,8 @@ $audio = @(
     @{id='speakers'; shape='speakers'; label='SPEAKERS'; idle='OUTPUT'; active='SELECTED'; color=$cyan; desc='Set Voicemeeter A1 to the configured speakers.'},
     @{id='music-down'; shape='note-minus'; label='GAME LEVEL'; idle='−2 dB'; color=$cyan; desc='Lower the B2 music level by 2 dB.'},
     @{id='music-up'; shape='note-plus'; label='GAME LEVEL'; idle='+2 dB'; color=$cyan; desc='Raise the B2 music level by 2 dB.'},
+    @{id='monitor-music-down'; shape='note-minus'; label='MY MUSIC'; idle='−2 dB'; color=$violet; desc='Lower the music in your A1 listening mix by 2 dB.'},
+    @{id='monitor-music-up'; shape='note-plus'; label='MY MUSIC'; idle='+2 dB'; color=$violet; desc='Raise the music in your A1 listening mix by 2 dB.'},
     @{id='airpods'; shape='airpods'; label='AIRPODS'; idle='STEREO'; active='SELECTED'; color=$cyan; desc='Switch A1 to the connected stereo AirPods playback endpoint.'},
     @{id='monitor-aorus'; shape='desktop'; label='AORUS'; idle='FO27Q2'; active='SELECTED'; color=$cyan; desc='Switch A1 to the AORUS FO27Q2 HDMI audio output.'},
     @{id='monitor-u27'; shape='desktop'; label='U27G4R'; idle='MONITOR'; active='SELECTED'; color=$cyan; desc='Switch A1 to the U27G4R monitor output.'},
@@ -212,9 +214,9 @@ foreach ($slot in $nativeDiscord.Keys) {
     $homeKeys[$slot]=$action
 }
 $outputKeys=@{
-    '2,0'=(Local-Audio 'airpods' 'AirPods' $pathDesk)
+    '2,0'=(Local-Audio 'monitor-music-up' 'Raise personal music' $pathDesk)
     '0,0'=(Local-Audio 'restart' 'Hold to restart audio' $pathDesk)
-    '1,0'=(Local-Audio 'speakers' 'Speakers' $pathDesk)
+    '1,0'=(Local-Audio 'monitor-music-down' 'Lower personal music' $pathDesk)
     '3,0'=(Local-Audio 'monitor-aorus' 'AORUS monitor' $pathDesk)
     '4,0'=(Local-Audio 'monitor-u27' 'U27G4R monitor' $pathDesk)
     '0,1'=(Local-Audio 'fifine-output' 'FIFINE headphone jack' $pathDesk)
