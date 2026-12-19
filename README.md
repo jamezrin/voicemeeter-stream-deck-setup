@@ -13,15 +13,15 @@ A Windows audio setup for separate Discord and game-chat mixes, optional music i
 
 | Source | Where it goes |
 |---|---|
-| Windows, games, and everyday browser playback | Voicemeeter Input → A1 listening device |
-| Discord playback | Voicemeeter VAIO3 Input → A1 listening device |
-| Dedicated music player or browser | Voicemeeter AUX Input → A1, plus B2 when Game Music is on |
+| Windows, games, and everyday browser playback | Voicemeeter Input → A2 listening device |
+| Discord playback | Voicemeeter VAIO3 Input → A2 listening device |
+| Dedicated music player or browser | Voicemeeter AUX Input → A2, plus B2 when Game Music is on |
 | Physical microphone | B1 for Discord, B2 for game chat, and B3 as the isolated feed to Voicemod |
 | Voicemod effects and soundboard | B1 and B2 while **FX in Chat** is selected |
 
-Game Music starts off. With the game mic live, speaking lowers music sent to **B2** by up to 13 dB while the A1 listening level stays steady. **Game Mic** mutes the game voice feed and pauses ducking while music continues at its configured volume. **Mic** mutes the physical microphone for both chats. **Clean Mic** on the Voicemod page returns chat to the physical mic and stops soundboard clips.
+Game Music starts off. With the game mic live, speaking lowers music sent to **B2** by up to 13 dB while the A2 listening level stays steady. **Game Mic** mutes the game voice feed and pauses ducking while music continues at its configured volume. **Mic** mutes the physical microphone for both chats. **Clean Mic** on the Voicemod page returns chat to the physical mic and stops soundboard clips.
 
-Use **My Music −/+** on Outputs to adjust music in your A1 listening mix and **Game Level −/+** on Home to adjust the music in B2. With the optional push-to-talk configuration, **Game Mic** cycles through **Hold V**, **Always Open**, and **Disabled**. [Stream Deck controls and setup](docs/stream-deck.md#optional-game-push-to-talk)
+Use **My Music −/+** on Outputs to adjust music in your A2 listening mix and **Game Level −/+** on Home to adjust the music in B2. With the optional push-to-talk configuration, **Game Mic** cycles through **Hold V**, **Always Open**, and **Disabled**. [Stream Deck controls and setup](docs/stream-deck.md#optional-game-push-to-talk)
 
 ## Build
 

@@ -6,7 +6,7 @@ This layout uses Voicemeeter Potato. In the mixer UI, hardware inputs start at 1
 
 Save your current mixer settings before adapting the layout. Start with a clean Potato profile or reserve the strips and buses below for these roles.
 
-| Strip | Device | A1 | B1 | B2 | B3 |
+| Strip | Device | A2 | B1 | B2 | B3 |
 |---|---|---|---|---|---|
 | Hardware Input 1, `Strip[0]` | Physical microphone, WDM | Off | On | On | On |
 | Hardware Input 2, `Strip[1]` | Voicemod virtual microphone, WDM | Off | Off | Off | Off |
@@ -15,7 +15,7 @@ Save your current mixer settings before adapting the layout. Start with a clean 
 | VAIO3, `Strip[7]` | Discord playback | On | Off | Off | Off |
 
 1. Select the physical microphone on Hardware Input 1 and label Hardware Input 2 **Voicemod FX**.
-2. Select your USB headset, speakers, or AirPods as **Hardware Out A1**, using the WDM entry. Use A1 for listening and leave B3 exclusive to Hardware Input 1. The [Potato manual](https://vb-audio.com/Voicemeeter/VoicemeeterPotato_UserManual.pdf#page=89) describes A1 and driver buffers.
+2. Leave **Hardware Out A1** empty. Without an A1 device, Potato runs on its internal master clock, so the listening device no longer drives the timing of the whole engine. Select your USB headset, speakers, or AirPods as **Hardware Out A2**, using the WDM entry. Use A2 for listening and leave B3 exclusive to Hardware Input 1. See [why A1 is empty](#why-a1-is-empty). The [Potato manual](https://vb-audio.com/Voicemeeter/VoicemeeterPotato_UserManual.pdf#page=89) describes the output buses and driver buffers.
 3. Use the routing table or paste [Clean-Routing.txt](../voicemeeter/Clean-Routing.txt) into the **Request for Button ON** field of a spare MacroButtons push button and press it once. The text applies the clean routing above after you assign the devices.
 4. Load [MacroButtons.xml](../voicemeeter/MacroButtons.xml) through MacroButtons’ **Load Button Map** option. Save or export any map you already use before loading it. If you merge the maps manually, keep the same IDs for the programmed controls.
 5. In Potato, use **Menu → Save Settings** to save your configured mixer preset. Enable Potato and MacroButtons at startup if you want the setup available when you sign in.
@@ -26,6 +26,12 @@ Save your current mixer settings before adapting the layout. Start with a clean 
 | 2 | 1 | Game Music. F10 toggles AUX to B2. Starts off. |
 | 3 | 2 | Restart Audio. F9 restarts the mixer engine. |
 | 11 and 12 | 10 and 11 | Raise and lower the game-music baseline when used with the helper. |
+
+### Why A1 is empty
+
+Whatever device sits on A1 is Potato's master clock, and every bus follows its timing, including the virtual B1, B2, and B3 outputs. With the wireless headset on A1, the mixer sometimes turned robotic and crackly on every output at once during games, with no device events in Windows, and stayed that way until the audio engine restarted. Since the February 2024 update, Potato uses an internal master clock when no A1 device is selected, with its latency set by the clock buffer in **System Settings**. Listening on A2 makes the headset a device that follows that clock instead of driving the whole engine.
+
+The Stream Deck output keys switch A2 and never assign A1. If you assign a device to A1 by hand, the engine follows that device's clock again.
 
 ## Windows and apps
 
@@ -55,13 +61,13 @@ In **Windows Volume Mixer**, set a dedicated music browser or player to **Voicem
 
 The helper monitors Hardware Input 1 after the gate and mute. It adjusts only `Strip[6].GainLayer[6]`, the AUX-to-B2 layer. The supplied [Ducking.ini](../src/ducking/Ducking.ini) uses a −30 dBFS trigger, −40 dBFS release threshold, 100 ms attack, 300 ms hold, 700 ms release, and 13 dB reduction. [BroadcastVolume.txt](../src/ducking/BroadcastVolume.txt) stores the baseline B2 music gain. Lower it before an initial sound check if your music source is loud. The Stream Deck level keys adjust it in 2 dB steps.
 
-**My Music −/+** adjusts `Strip[6].GainLayer[0]`, the AUX-to-A1 listening level. **Game Level −/+** sets the baseline for `Strip[6].GainLayer[6]`, the AUX-to-B2 broadcast level. Game playback reaches A1 from the VAIO strip.
+**My Music −/+** adjusts `Strip[6].GainLayer[1]`, the AUX-to-A2 listening level. **Game Level −/+** sets the baseline for `Strip[6].GainLayer[6]`, the AUX-to-B2 broadcast level. Game playback reaches A2 from the VAIO strip.
 
 **Game Mic** controls the B2 sends on the two voice strips. Muting it turns off both sends, keeps the Discord B1 route available, and allows any active ducking to release back to the baseline. The separate AUX-to-B2 send stays on when **Game Music** is enabled. In **FX in Chat**, Voicemod clips also stay out of the game while Game Mic is muted because the clips and processed mic share the same strip. Discord can still receive them through B1. See the [optional push-to-talk setup](stream-deck.md#optional-game-push-to-talk) for the three microphone modes.
 
 **Mic** mutes the physical microphone strip, including its B3 feed to Voicemod. Ducking also releases while this mute is active. The independent Voicemod soundboard remains available on any chat bus receiving the Voicemod strip. **FX in Chat** and **Clean Mic** preserve whether either voice strip is allowed to send to B2.
 
-1. With Game Music off, check your mic on both B1 and B2 and check that music only reaches A1.
+1. With Game Music off, check your mic on both B1 and B2 and check that music only reaches A2.
 2. Turn Game Music on during a local test. Check that AUX also reaches B2 and that speaking lowers only the B2 music. The Deck shows **Waiting for Music**, **Ready**, or **Lowering Music** as the signal and gain change.
 3. With music on B2, mute **Game Mic**. Check that the voice still reaches B1, B2 only carries the music, and the Ducking key shows **Game Mic Muted**. Unmute it, speak, and check that ducking resumes.
 4. Repeat in **FX in Chat** with a short local soundboard test. Check that **Clean Mic** preserves the Game Mic setting. Test the global **Mic** key separately to check that it mutes your voice in both chats.
