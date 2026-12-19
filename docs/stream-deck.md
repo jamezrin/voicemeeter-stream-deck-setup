@@ -28,7 +28,7 @@ The included [profile](../profiles/Desk%20Control.streamDeckProfile) can be impo
 
 - **Mic** toggles the physical microphone for both chats. **Game Mic** toggles only the game’s voice feed. When Mic is muted, Game Mic can be enabled for the next time you unmute the physical mic.
 - **Discord Mic** toggles Discord’s own mute state. **Discord Audio** toggles Discord deafen. Purple shows **Live** or **Listening**. A coral icon with a slash shows **Muted** or **Deafened**.
-- **Game Level −** and **Game Level +** show the current game-chat music level and adjust it by 2 dB between −60 and +12 dB. The level applies to the B2 music feed. Headphone music uses the A1 listening mix.
+- **Game Level −** and **Game Level +** show the current game-chat music level and adjust it by 2 dB between −60 and +12 dB. The level applies to the B2 music feed. Headphone music uses the A2 listening mix.
 - **Ducking** shows **Game Music Off**, **Waiting for Music**, **Ready**, **Lowering Music**, **Game Mic Muted**, or **Bypassed**. Press it to toggle the automatic ducking setting. Unmuting Game Mic lets automatic ducking resume when it was enabled.
 
 ## Optional game push-to-talk
@@ -39,7 +39,7 @@ When the push-to-talk configuration is active, **Game Mic** cycles through **Hol
 
 ## Other pages
 
-- **My Music −** and **My Music +** sit together in the top row of **Outputs**. Each press changes the music in the A1 listening mix by 2 dB and displays its current gain. The two **Game Level** keys on Home control the separate B2 music feed. Game playback uses its own strip.
+- **My Music −** and **My Music +** sit together in the top row of **Outputs**. Each press changes the music in the A2 listening mix by 2 dB and displays its current gain. The two **Game Level** keys on Home control the separate B2 music feed. Game playback uses its own strip.
 
 - **Outputs** has device pins, a WDM output picker, Windows volume controls, and a link to Voicemod. Hold the top-left **Reset Audio** key for at least 0.75 seconds to restart the mixer engine. If a hardware key shows **Unavailable**, check the device connection and the Windows endpoint name in your local devices file. For AirPods, select the stereo playback device and use your physical microphone for chat.
 - **Voicemod** has the chat routing toggle, voice changer, voice preset and random voice, local monitoring, soundboard keys, bleep, Stop All Sounds, and the global mic mute. The bottom-center **Clean Mic** key returns chat to the physical mic and stops soundboard playback. The Game Mic setting is preserved when you switch routes.

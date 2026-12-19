@@ -279,10 +279,12 @@ internal sealed class Mixer : IDisposable
     private const string Phone = DeviceNames.Headset;
     private const string Speakers = DeviceNames.Speakers;
     private const string Mic = DeviceNames.Microphone;
-    private const string Output = "Bus[0].Device.Name", MicDevice = "Strip[0].Device.Name";
+    // A1 stays empty so the engine runs on its internal clock. The listening device is on A2.
+    private const string ListenBus = "Bus[1]";
+    private const string Output = ListenBus + ".Device.Name", MicDevice = "Strip[0].Device.Name";
     private const string Music = "Strip[6].B2", Muted = "Strip[0].Mute";
     private const string MusicGainLayer = "Strip[6].GainLayer[6]";
-    private const string MonitorMusicGain = "Strip[6].GainLayer[0]";
+    private const string MonitorMusicGain = "Strip[6].GainLayer[1]";
     internal const double MinMusicLevel = -60, MaxMusicLevel = 12;
     private const int PostMute = 2, AuxLeft = 18, AuxRight = 19;
     private const float MusicSignalFloor = 0.00056f; // About -65 dBFS.
@@ -609,7 +611,7 @@ internal sealed class Mixer : IDisposable
             int type;
             if (VBVMR_Output_GetDeviceDescW(i, out type, candidate, id) == 0 &&
                 type == Wdm && Same(candidate.ToString(), name))
-                return VBVMR_SetParameterStringW("Bus[0].Device.WDM", name) == 0;
+                return VBVMR_SetParameterStringW(ListenBus + ".Device.WDM", name) == 0;
         }
         return false;
     }
