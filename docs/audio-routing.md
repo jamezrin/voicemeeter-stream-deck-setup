@@ -33,6 +33,8 @@ Whatever device sits on A1 is Potato's master clock, and every bus follows its t
 
 The Stream Deck output keys switch A2 and never assign A1. If you assign a device to A1 by hand, the engine follows that device's clock again.
 
+If you use keyboard volume keys with Potato, select **Menu → Shortcut Key (Hook) → Hook Volume Keys (For Level Output A2)**. The A1 option moves a fader that has no device.
+
 ## Windows and apps
 
 Open **Settings → System → Sound → More sound settings** to set the playback and recording roles. Right-click a device to set its default communications role separately.
