@@ -279,8 +279,10 @@ internal sealed class Mixer : IDisposable
     private const string Phone = DeviceNames.Headset;
     private const string Speakers = DeviceNames.Speakers;
     private const string Mic = DeviceNames.Microphone;
-    // A1 stays empty so the engine runs on its internal clock. The listening device is on A2.
-    private const string ListenBus = "Bus[1]";
+    // A1 only drives the engine's timing: a muted, wired clock device, or empty for the internal clock.
+    // The listening device is on A2.
+    private const string ClockBus = "Bus[0]", ListenBus = "Bus[1]";
+    private const string Clock = DeviceNames.ClockDevice;
     private const string Output = ListenBus + ".Device.Name", MicDevice = "Strip[0].Device.Name";
     private const string Music = "Strip[6].B2", Muted = "Strip[0].Mute";
     private const string MusicGainLayer = "Strip[6].GainLayer[6]";
@@ -603,6 +605,29 @@ internal sealed class Mixer : IDisposable
     private static bool ChooseOutput(string name)
     {
         // Send the requested output even if the cached name still reflects an earlier switch.
+        if (!WdmOutputExists(name)) return false;
+        if (Clock.Length == 0) return Listen(name);
+        // Keep the configured clock device on A1, muted. When it is also the chosen listening device,
+        // or it is unavailable, leave A1 empty so the engine falls back to its internal clock.
+        // Release a device from one bus before assigning it to the other.
+        string clock = Same(name, Clock) || !WdmOutputExists(Clock) ? "" : Clock;
+        return clock.Length == 0 ? SetClock(clock) && Listen(name) : Listen(name) && SetClock(clock);
+    }
+
+    private static bool Listen(string name)
+    {
+        return VBVMR_SetParameterStringW(ListenBus + ".Device.WDM", name) == 0;
+    }
+
+    private static bool SetClock(string device)
+    {
+        if (Same(Device(ClockBus + ".Device.Name"), device)) return true;
+        return VBVMR_SetParameterFloat(ClockBus + ".Mute", 1) == 0
+            && VBVMR_SetParameterStringW(ClockBus + ".Device.WDM", device) == 0;
+    }
+
+    private static bool WdmOutputExists(string name)
+    {
         int count = VBVMR_Output_GetDeviceNumber();
         var candidate = new StringBuilder(1024);
         var id = new StringBuilder(1024);
@@ -611,7 +636,7 @@ internal sealed class Mixer : IDisposable
             int type;
             if (VBVMR_Output_GetDeviceDescW(i, out type, candidate, id) == 0 &&
                 type == Wdm && Same(candidate.ToString(), name))
-                return VBVMR_SetParameterStringW(ListenBus + ".Device.WDM", name) == 0;
+                return true;
         }
         return false;
     }

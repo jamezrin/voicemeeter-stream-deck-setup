@@ -15,7 +15,7 @@ Save your current mixer settings before adapting the layout. Start with a clean 
 | VAIO3, `Strip[7]` | Discord playback | On | Off | Off | Off |
 
 1. Select the physical microphone on Hardware Input 1 and label Hardware Input 2 **Voicemod FX**.
-2. Leave **Hardware Out A1** empty. Without an A1 device, Potato runs on its internal master clock, so the listening device no longer drives the timing of the whole engine. Select your USB headset, speakers, or AirPods as **Hardware Out A2**, using the WDM entry. Use A2 for listening and leave B3 exclusive to Hardware Input 1. See [why A1 is empty](#why-a1-is-empty). The [Potato manual](https://vb-audio.com/Voicemeeter/VoicemeeterPotato_UserManual.pdf#page=89) describes the output buses and driver buffers.
+2. Select a stable wired output, such as the motherboard speakers, as **Hardware Out A1** using the WDM entry, and mute the A1 bus. A1 then only drives the engine's timing. Select your USB headset, speakers, or AirPods as **Hardware Out A2**, using the WDM entry. Use A2 for listening and leave B3 exclusive to Hardware Input 1. Set the same A1 device as `ClockDevice` in your devices file. See [why A1 is only a clock](#why-a1-is-only-a-clock). The [Potato manual](https://vb-audio.com/Voicemeeter/VoicemeeterPotato_UserManual.pdf#page=89) describes the output buses and driver buffers.
 3. Use the routing table or paste [Clean-Routing.txt](../voicemeeter/Clean-Routing.txt) into the **Request for Button ON** field of a spare MacroButtons push button and press it once. The text applies the clean routing above after you assign the devices.
 4. Load [MacroButtons.xml](../voicemeeter/MacroButtons.xml) through MacroButtons’ **Load Button Map** option. Save or export any map you already use before loading it. If you merge the maps manually, keep the same IDs for the programmed controls.
 5. In Potato, use **Menu → Save Settings** to save your configured mixer preset. Enable Potato and MacroButtons at startup if you want the setup available when you sign in.
@@ -27,13 +27,13 @@ Save your current mixer settings before adapting the layout. Start with a clean 
 | 3 | 2 | Restart Audio. F9 restarts the mixer engine. |
 | 11 and 12 | 10 and 11 | Raise and lower the game-music baseline when used with the helper. |
 
-### Why A1 is empty
+### Why A1 is only a clock
 
-Whatever device sits on A1 is Potato's master clock, and every bus follows its timing, including the virtual B1, B2, and B3 outputs. With the wireless headset on A1, the mixer sometimes turned robotic and crackly on every output at once during games, with no device events in Windows, and stayed that way until the audio engine restarted. Since the February 2024 update, Potato uses an internal master clock when no A1 device is selected, with its latency set by the clock buffer in **System Settings**. Listening on A2 makes the headset a device that follows that clock instead of driving the whole engine.
+Whatever device sits on A1 is Potato's master clock, and every bus follows its timing, including the virtual B1, B2, and B3 outputs. With the wireless headset on A1, the mixer sometimes turned robotic and crackly on every output at once during games, with no device events in Windows, and stayed that way until the audio engine restarted. A wired device on A1 gives the engine a hardware clock that does not depend on a radio link. Listening on A2 makes the headset a device that follows that clock instead of driving the whole engine. No strip sends to A1, and the bus stays muted, so nothing plays through the clock device.
 
-The Stream Deck output keys switch A2 and never assign A1. If you assign a device to A1 by hand, the engine follows that device's clock again.
+The Stream Deck output keys switch A2. If you choose the clock device itself for listening, the plugin leaves A1 empty so that Potato runs on its internal master clock, then puts the clock device back on A1, muted, when you switch to another output. It does the same when the clock device is unavailable. Leave `ClockDevice` empty in your devices file to always run on the internal clock, which Potato uses whenever no A1 device is selected. Its latency is set by the clock buffer in **System Settings**.
 
-If you use keyboard volume keys with Potato, select **Menu → Shortcut Key (Hook) → Hook Volume Keys (For Level Output A2)**. The A1 option moves a fader that has no device.
+If you use keyboard volume keys with Potato, select **Menu → Shortcut Key (Hook) → Hook Volume Keys (For Level Output A2)**. The A1 option moves the muted clock bus.
 
 ## Windows and apps
 
