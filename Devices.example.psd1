@@ -6,6 +6,10 @@
     Headset = 'Audífono de los auriculares con micrófono (CORSAIR HS80 MAX WIRELESS Gaming Receiver)'
     Speakers = 'Altavoces (Realtek USB2.0 Audio)'
 
+    # A wired output kept on A1, muted, as the engine's master clock.
+    # Use an empty string to leave A1 empty and run on Potato's internal clock.
+    ClockDevice = 'Altavoces (Realtek USB2.0 Audio)'
+
     # These pins are optional. The Outputs page can browse detected endpoints.
     MonitorOne = 'AORUS FO27Q2 (NVIDIA High Definition Audio)'
     MonitorTwo = 'U27G4R (NVIDIA High Definition Audio)'

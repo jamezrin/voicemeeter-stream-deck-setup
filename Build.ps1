@@ -21,9 +21,10 @@ if ($devices.StreamDeckModel -notmatch '^[0-9A-Za-z]+$') {
 
 $deviceKeys = @(
     'Microphone', 'VoicemodMicrophone', 'Headset', 'Speakers',
-    'MonitorOne', 'MonitorTwo', 'MicrophoneHeadphoneJack', 'OpticalOutput'
+    'MonitorOne', 'MonitorTwo', 'MicrophoneHeadphoneJack', 'OpticalOutput', 'ClockDevice'
 )
 $required = @('Microphone', 'VoicemodMicrophone', 'Headset', 'Speakers')
+if (-not $devices.ContainsKey('ClockDevice')) { $devices['ClockDevice'] = '' }
 $deviceConstants = foreach ($key in $deviceKeys) {
     if ($devices[$key] -isnot [string] -or $devices[$key] -match '[\x00-\x1F]') {
         throw "Set $key to a single-line Windows endpoint name. Use an empty string for an optional device."

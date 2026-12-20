@@ -1,4 +1,4 @@
-Bus[0].Device.wdm = "";
+Bus[0].Mute = 1;
 
 Strip[0].A1 = 0;
 Strip[0].A2 = 0;
